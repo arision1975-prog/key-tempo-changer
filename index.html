@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Key &amp; Tempo Changer rev9</title>
+  <title>Key &amp; Tempo Changer rev10</title>
   <script src="https://cdn.jsdelivr.net/npm/soundtouchjs@0.1.30/dist/soundtouch.min.js"></script>
   <style>
     :root {
@@ -55,14 +55,14 @@
 </head>
 <body>
 <div class="container">
-  <h1>Key &amp; Tempo Changer <span class="ver-badge">[rev9]</span></h1>
+  <h1>Key &amp; Tempo Changer <span class="ver-badge">[rev10]</span></h1>
 
   <div class="file-box">
     <span>📁 写真ライブラリ / カメラから選択</span>
-    <input type="file" id="fileInput" accept="video/*">
+    <input type="file" id="fileInput" accept="video/mp4,video/quicktime,video/*">
   </div>
   <div class="file-name" id="fileName">ファイル未選択</div>
-  <div class="status" id="statusText">[rev9] 待機中</div>
+  <div class="status" id="statusText">[rev10] 待機中</div>
 
   <div class="card">
     <div class="seek-row">
@@ -118,6 +118,8 @@
   let durationSec = 0;
   let currentSec = 0;
   let animFrameId = null;
+  let pickerOpened = false;
+  let changeFired = false;
 
   const fileInput = document.getElementById('fileInput');
   const fileNameEl = document.getElementById('fileName');
@@ -132,59 +134,49 @@
   const tempoSlider = document.getElementById('tempoSlider');
   const tempoVal = document.getElementById('tempoVal');
 
-  function writeLog(msg) {
-    try {
-      localStorage.setItem('ktc_rev9_log', msg);
-    } catch (_) {}
-  }
-
   function setStatus(msg, isError = false) {
     statusText.textContent = msg;
     statusText.classList.toggle('error', isError);
-    writeLog(msg);
   }
 
-  // 前回のログやピッカー離脱後の再読み込みを復元表示
-  try {
-    const selecting = localStorage.getItem('ktc_rev9_selecting');
-    const prevLog = localStorage.getItem('ktc_rev9_log');
-    if (selecting === '1') {
-      localStorage.removeItem('ktc_rev9_selecting');
-      setStatus('[rev9] 再読み込み検知（ピッカー戻り時にリセットされました）', true);
-    } else if (prevLog && prevLog !== '[rev9] 待機中') {
-      statusText.textContent = `前回: ${prevLog}`;
-    }
-  } catch (_) {}
-
   fileInput.addEventListener('click', () => {
-    try {
-      localStorage.setItem('ktc_rev9_selecting', '1');
-    } catch (_) {}
-    setStatus('[rev9] ピッカー起動中...');
+    pickerOpened = true;
+    changeFired = false;
+    setStatus('[rev10] ピッカー起動中...');
+  });
+
+  window.addEventListener('focus', () => {
+    if (!pickerOpened) return;
+    setTimeout(() => {
+      if (pickerOpened && !changeFired) {
+        const count = (fileInput.files && fileInput.files.length) || 0;
+        setStatus(`[rev10] ピッカー復帰: files.length=${count} (change未発火)`, true);
+        pickerOpened = false;
+      }
+    }, 400);
   });
 
   fileInput.addEventListener('change', (e) => {
-    try {
-      localStorage.removeItem('ktc_rev9_selecting');
-    } catch (_) {}
+    changeFired = true;
+    pickerOpened = false;
 
     const file = e.target.files && e.target.files[0];
     if (!file) {
-      setStatus('[rev9] change発火: fileなし', true);
+      setStatus('[rev10] change発火: fileなし', true);
       return;
     }
 
     stopAudio();
     const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
     fileNameEl.textContent = `${file.name} (${sizeMB} MB / ${file.type || 'unknown'})`;
-    setStatus('[rev9] 1/3 読込開始...');
+    setStatus('[rev10] 1/3 読込開始...');
     playBtn.disabled = true;
     stopBtn.disabled = true;
     seekBar.disabled = true;
 
     const reader = new FileReader();
     reader.onerror = () => {
-      setStatus('[rev9] FileReader読込エラー', true);
+      setStatus('[rev10] FileReader読込エラー', true);
     };
     reader.onload = async () => {
       try {
@@ -192,11 +184,11 @@
         if (!arrayBuffer) {
           throw new Error('ArrayBufferが空です');
         }
-        setStatus(`[rev9] 2/3 AudioContext準備中 (${(arrayBuffer.byteLength / (1024 * 1024)).toFixed(1)} MB)...`);
+        setStatus(`[rev10] 2/3 AudioContext準備中 (${(arrayBuffer.byteLength / (1024 * 1024)).toFixed(1)} MB)...`);
         if (!audioCtx) {
           audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         }
-        setStatus('[rev9] 3/3 音声デコード実行中...');
+        setStatus('[rev10] 3/3 音声デコード実行中...');
 
         audioBuffer = await new Promise((resolve, reject) => {
           audioCtx.decodeAudioData(
@@ -213,14 +205,14 @@
         durationTimeEl.textContent = formatTime(durationSec);
         currentTimeEl.textContent = '0:00';
 
-        setStatus('[rev9] 準備完了！再生を押してください');
+        setStatus('[rev10] 準備完了！再生を押してください');
         playBtn.disabled = false;
         stopBtn.disabled = false;
         seekBar.disabled = false;
       } catch (err) {
         console.error(err);
         const msg = (err && err.message) ? err.message : String(err || 'デコードエラー');
-        setStatus(`[rev9] エラー: ${msg}`, true);
+        setStatus(`[rev10] エラー: ${msg}`, true);
       }
     };
     reader.readAsArrayBuffer(file);
