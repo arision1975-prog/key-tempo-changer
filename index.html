@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Key & Tempo Changer</title>
+  <title>Key &amp; Tempo Changer (Audio Only)</title>
   <script src="https://cdn.jsdelivr.net/npm/soundtouchjs@0.1.30/dist/soundtouch.min.js"></script>
   <style>
     :root {
@@ -24,14 +24,12 @@
     .container { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 16px; }
     h1 { font-size: 1.2rem; margin: 4px 0; text-align: center; }
     .file-label {
-      display: block; width: 100%; padding: 14px; background: var(--accent-dim);
+      display: block; width: 100%; padding: 16px; background: var(--accent-dim);
       border: 1.5px dashed var(--accent); border-radius: 12px; text-align: center;
       color: var(--accent); font-weight: bold; font-size: 1rem; cursor: pointer;
     }
     input[type="file"] { display: none; }
-    .file-name { font-size: 0.8rem; color: var(--sub); text-align: center; margin-top: -8px; word-break: break-all; }
-    .video-box { width: 100%; background: #000; border-radius: 12px; overflow: hidden; display: none; aspect-ratio: 16 / 9; }
-    video { width: 100%; height: 100%; object-fit: contain; }
+    .file-name { font-size: 0.85rem; color: var(--sub); text-align: center; margin-top: -8px; word-break: break-all; }
     .card { background: var(--card); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
     .seek-row { display: flex; flex-direction: column; gap: 6px; }
     .time-info { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--sub); font-variant-numeric: tabular-nums; }
@@ -55,14 +53,10 @@
 <div class="container">
   <h1>Key &amp; Tempo Changer</h1>
 
-  <label class="file-label" for="fileInput">📁 写真ライブラリ / ファイルを選択</label>
-  <input type="file" id="fileInput" accept="video/*,audio/*">
+  <label class="file-label" for="fileInput">📁 写真ライブラリから動画を選択</label>
+  <input type="file" id="fileInput" accept="video/*">
   <div class="file-name" id="fileName">ファイル未選択</div>
   <div class="status" id="statusText"></div>
-
-  <div class="video-box" id="videoBox">
-    <video id="videoEl" playsinline muted></video>
-  </div>
 
   <div class="card">
     <div class="seek-row">
@@ -118,13 +112,10 @@
   let durationSec = 0;
   let currentSec = 0;
   let animFrameId = null;
-  let hasVideo = false;
 
   const fileInput = document.getElementById('fileInput');
   const fileNameEl = document.getElementById('fileName');
   const statusText = document.getElementById('statusText');
-  const videoBox = document.getElementById('videoBox');
-  const videoEl = document.getElementById('videoEl');
   const seekBar = document.getElementById('seekBar');
   const currentTimeEl = document.getElementById('currentTime');
   const durationTimeEl = document.getElementById('durationTime');
@@ -141,33 +132,31 @@
   }
 
   fileInput.addEventListener('change', async (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files && e.target.files[0];
     if (!file) return;
 
     stopAudio();
     const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
     fileNameEl.textContent = `${file.name} (${sizeMB} MB)`;
-    setStatus('1/3 ファイルを読み込み中...');
+    setStatus('1/2 音声データを読み込み中...');
     playBtn.disabled = true;
     stopBtn.disabled = true;
     seekBar.disabled = true;
-
-    hasVideo = file.type.startsWith('video/') || /\.(mp4|mov|m4v)$/i.test(file.name);
-    if (hasVideo) {
-      videoBox.style.display = 'block';
-      videoEl.src = URL.createObjectURL(file);
-    } else {
-      videoBox.style.display = 'none';
-      videoEl.removeAttribute('src');
-    }
 
     try {
       if (!audioCtx) {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       }
       const arrayBuffer = await file.arrayBuffer();
-      setStatus('2/3 音声をデコード中...');
-      audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+      setStatus('2/2 音声をデコード中...');
+
+      audioBuffer = await new Promise((resolve, reject) => {
+        audioCtx.decodeAudioData(
+          arrayBuffer,
+          (decoded) => resolve(decoded),
+          (err) => reject(err || new Error('音声デコードに失敗しました'))
+        );
+      });
 
       durationSec = audioBuffer.duration;
       currentSec = 0;
@@ -176,13 +165,14 @@
       durationTimeEl.textContent = formatTime(durationSec);
       currentTimeEl.textContent = '0:00';
 
-      setStatus('3/3 準備完了（マナーモードを解除して再生）');
+      setStatus('準備完了！再生ボタンを押してください');
       playBtn.disabled = false;
       stopBtn.disabled = false;
       seekBar.disabled = false;
     } catch (err) {
       console.error(err);
-      setStatus(`エラー: ${err && err.message ? err.message : '音声の解析に失敗しました'}`, true);
+      const msg = (err && err.message) ? err.message : String(err || '読み込みに失敗しました');
+      setStatus(`エラー: ${msg}`, true);
     } finally {
       fileInput.value = '';
     }
@@ -251,12 +241,6 @@
     isPlaying = true;
     playBtn.textContent = '❚❚ 一時停止';
     setStatus('');
-
-    if (hasVideo) {
-      videoEl.currentTime = currentSec;
-      videoEl.playbackRate = parseFloat(tempoSlider.value);
-      videoEl.play().catch(() => {});
-    }
     updateUI();
   }
 
@@ -267,9 +251,6 @@
       scriptNode.disconnect();
       scriptNode = null;
     }
-    if (hasVideo) {
-      videoEl.pause();
-    }
     cancelAnimationFrame(animFrameId);
   }
 
@@ -278,9 +259,6 @@
     currentSec = 0;
     seekBar.value = 0;
     currentTimeEl.textContent = '0:00';
-    if (hasVideo) {
-      videoEl.currentTime = 0;
-    }
   }
 
   stopBtn.addEventListener('click', stopAudio);
@@ -288,9 +266,6 @@
   seekBar.addEventListener('input', () => {
     currentSec = parseFloat(seekBar.value);
     currentTimeEl.textContent = formatTime(currentSec);
-    if (hasVideo) {
-      videoEl.currentTime = currentSec;
-    }
     if (isPlaying) {
       setupSoundTouch(currentSec);
     }
@@ -316,9 +291,6 @@
     tempoVal.textContent = `${val.toFixed(2)}x`;
     if (soundTouch) {
       soundTouch.tempo = val;
-    }
-    if (hasVideo) {
-      videoEl.playbackRate = val;
     }
   }
   function changeTempo(delta) {
