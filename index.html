@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Key &amp; Tempo Changer rev10</title>
-  <script src="https://cdn.jsdelivr.net/npm/soundtouchjs@0.1.30/dist/soundtouch.min.js"></script>
+  <title>Video Loader Test rev11</title>
   <style>
     :root {
       --bg: #121212;
@@ -13,344 +12,147 @@
       --accent-dim: rgba(0, 230, 118, 0.15);
       --text: #ffffff;
       --sub: #a0a0a0;
-      --err: #ff5252;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
-      margin: 0; padding: 16px; background: var(--bg); color: var(--text);
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
-      display: flex; flex-direction: column; align-items: center; min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
     }
-    .container { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 16px; }
-    h1 { font-size: 1.2rem; margin: 4px 0; text-align: center; }
-    .ver-badge { font-size: 0.75rem; color: var(--accent); font-weight: bold; }
+    .wrap {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    h2 {
+      font-size: 1.2rem;
+      margin: 4px 0;
+      text-align: center;
+    }
+    .ver {
+      color: var(--accent);
+      font-size: 0.8rem;
+      font-weight: bold;
+    }
     .file-box {
-      position: relative; width: 100%; padding: 16px; background: var(--accent-dim);
-      border: 1.5px dashed var(--accent); border-radius: 12px; text-align: center;
-      color: var(--accent); font-weight: bold; font-size: 1rem; overflow: hidden;
+      position: relative;
+      width: 100%;
+      padding: 16px;
+      border: 1.5px dashed var(--accent);
+      border-radius: 12px;
+      background: var(--accent-dim);
+      color: var(--accent);
+      font-weight: bold;
+      text-align: center;
+      overflow: hidden;
     }
     .file-box input[type="file"] {
-      position: absolute; inset: 0; width: 100%; height: 100%;
-      opacity: 0.01; cursor: pointer;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.01;
+      cursor: pointer;
     }
-    .file-name { font-size: 0.85rem; color: var(--sub); text-align: center; margin-top: -8px; word-break: break-all; }
-    .card { background: var(--card); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
-    .seek-row { display: flex; flex-direction: column; gap: 6px; }
-    .time-info { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--sub); font-variant-numeric: tabular-nums; }
-    input[type="range"] { width: 100%; accent-color: var(--accent); height: 6px; cursor: pointer; }
-    .play-controls { display: flex; gap: 10px; }
-    button { border: none; border-radius: 10px; font-weight: bold; font-size: 1rem; cursor: pointer; }
-    button:active { opacity: 0.7; }
-    button:disabled { opacity: 0.35; cursor: not-allowed; }
-    .btn-main { flex: 2; padding: 14px; background: var(--accent); color: #000; }
-    .btn-sub { flex: 1; padding: 14px; background: #333; color: var(--text); }
-    .control-header { display: flex; justify-content: space-between; align-items: center; }
-    .control-title { font-size: 0.95rem; font-weight: bold; }
-    .control-val { font-size: 1.1rem; font-weight: bold; color: var(--accent); font-variant-numeric: tabular-nums; }
-    .step-btns { display: flex; gap: 8px; }
-    .step-btns button { flex: 1; padding: 10px 0; background: #2c2c2c; color: var(--text); font-size: 0.9rem; }
-    .status { text-align: center; font-size: 0.85rem; color: var(--accent); min-height: 1.4em; word-break: break-word; }
-    .status.error { color: var(--err); }
+    .file-name {
+      font-size: 0.85rem;
+      color: var(--sub);
+      text-align: center;
+      word-break: break-all;
+    }
+    .status {
+      font-size: 0.9rem;
+      color: var(--accent);
+      text-align: center;
+      word-break: break-word;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    video {
+      width: 100%;
+      border-radius: 10px;
+      background: #000;
+    }
+    .meta {
+      font-size: 0.8rem;
+      color: var(--sub);
+      text-align: center;
+    }
   </style>
 </head>
 <body>
-<div class="container">
-  <h1>Key &amp; Tempo Changer <span class="ver-badge">[rev10]</span></h1>
+<div class="wrap">
+  <h2>Key &amp; Tempo Changer <span class="ver">[rev11]</span></h2>
 
   <div class="file-box">
-    <span>📁 写真ライブラリ / カメラから選択</span>
-    <input type="file" id="fileInput" accept="video/mp4,video/quicktime,video/*">
+    <span>📁 写真ライブラリから動画を選択</span>
+    <input type="file" id="fileInput" accept="video/*">
   </div>
+
   <div class="file-name" id="fileName">ファイル未選択</div>
-  <div class="status" id="statusText">[rev10] 待機中</div>
+  <div class="status" id="status">[rev11] 待機中</div>
 
   <div class="card">
-    <div class="seek-row">
-      <input type="range" id="seekBar" min="0" max="100" value="0" step="0.1" disabled>
-      <div class="time-info">
-        <span id="currentTime">0:00</span>
-        <span id="durationTime">0:00</span>
-      </div>
-    </div>
-    <div class="play-controls">
-      <button class="btn-main" id="playBtn" disabled>▶ 再生</button>
-      <button class="btn-sub" id="stopBtn" disabled>■ 停止</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="control-header">
-      <span class="control-title">キー (Pitch)</span>
-      <span class="control-val" id="pitchVal">0 (原曲)</span>
-    </div>
-    <input type="range" id="pitchSlider" min="-6" max="6" step="1" value="0">
-    <div class="step-btns">
-      <button onclick="changePitch(-1)">-1 半音</button>
-      <button onclick="setPitch(0)">リセット</button>
-      <button onclick="changePitch(1)">+1 半音</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="control-header">
-      <span class="control-title">速さ (Tempo)</span>
-      <span class="control-val" id="tempoVal">1.00x</span>
-    </div>
-    <input type="range" id="tempoSlider" min="0.5" max="1.5" step="0.05" value="1.0">
-    <div class="step-btns">
-      <button onclick="changeTempo(-0.05)">-0.05x</button>
-      <button onclick="setTempo(1.0)">1.00x</button>
-      <button onclick="changeTempo(0.05)">+0.05x</button>
-    </div>
+    <video id="vid" controls playsinline></video>
+    <div class="meta" id="meta">動画情報: 未読込</div>
   </div>
 </div>
 
 <script>
-  const { SoundTouch, SimpleFilter, WebAudioBufferSource } = soundtouch;
-
-  let audioCtx = null;
-  let audioBuffer = null;
-  let soundTouch = null;
-  let simpleFilter = null;
-  let scriptNode = null;
-
-  let isPlaying = false;
-  let durationSec = 0;
-  let currentSec = 0;
-  let animFrameId = null;
-  let pickerOpened = false;
-  let changeFired = false;
-
   const fileInput = document.getElementById('fileInput');
   const fileNameEl = document.getElementById('fileName');
-  const statusText = document.getElementById('statusText');
-  const seekBar = document.getElementById('seekBar');
-  const currentTimeEl = document.getElementById('currentTime');
-  const durationTimeEl = document.getElementById('durationTime');
-  const playBtn = document.getElementById('playBtn');
-  const stopBtn = document.getElementById('stopBtn');
-  const pitchSlider = document.getElementById('pitchSlider');
-  const pitchVal = document.getElementById('pitchVal');
-  const tempoSlider = document.getElementById('tempoSlider');
-  const tempoVal = document.getElementById('tempoVal');
-
-  function setStatus(msg, isError = false) {
-    statusText.textContent = msg;
-    statusText.classList.toggle('error', isError);
-  }
-
-  fileInput.addEventListener('click', () => {
-    pickerOpened = true;
-    changeFired = false;
-    setStatus('[rev10] ピッカー起動中...');
-  });
-
-  window.addEventListener('focus', () => {
-    if (!pickerOpened) return;
-    setTimeout(() => {
-      if (pickerOpened && !changeFired) {
-        const count = (fileInput.files && fileInput.files.length) || 0;
-        setStatus(`[rev10] ピッカー復帰: files.length=${count} (change未発火)`, true);
-        pickerOpened = false;
-      }
-    }, 400);
-  });
+  const statusEl = document.getElementById('status');
+  const vid = document.getElementById('vid');
+  const metaEl = document.getElementById('meta');
+  let currentUrl = null;
 
   fileInput.addEventListener('change', (e) => {
-    changeFired = true;
-    pickerOpened = false;
-
     const file = e.target.files && e.target.files[0];
     if (!file) {
-      setStatus('[rev10] change発火: fileなし', true);
+      fileNameEl.textContent = 'ファイル未選択';
+      statusEl.textContent = '[rev11] ファイルが取得できませんでした';
       return;
     }
 
-    stopAudio();
-    const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+    if (currentUrl) {
+      URL.revokeObjectURL(currentUrl);
+      currentUrl = null;
+    }
+
+    const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
     fileNameEl.textContent = `${file.name} (${sizeMB} MB / ${file.type || 'unknown'})`;
-    setStatus('[rev10] 1/3 読込開始...');
-    playBtn.disabled = true;
-    stopBtn.disabled = true;
-    seekBar.disabled = true;
+    statusEl.textContent = '[rev11] Blob URL生成中...';
 
-    const reader = new FileReader();
-    reader.onerror = () => {
-      setStatus('[rev10] FileReader読込エラー', true);
-    };
-    reader.onload = async () => {
-      try {
-        const arrayBuffer = reader.result;
-        if (!arrayBuffer) {
-          throw new Error('ArrayBufferが空です');
-        }
-        setStatus(`[rev10] 2/3 AudioContext準備中 (${(arrayBuffer.byteLength / (1024 * 1024)).toFixed(1)} MB)...`);
-        if (!audioCtx) {
-          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        }
-        setStatus('[rev10] 3/3 音声デコード実行中...');
-
-        audioBuffer = await new Promise((resolve, reject) => {
-          audioCtx.decodeAudioData(
-            arrayBuffer,
-            (decoded) => resolve(decoded),
-            (err) => reject(err || new Error('音声デコード失敗'))
-          );
-        });
-
-        durationSec = audioBuffer.duration;
-        currentSec = 0;
-        seekBar.max = durationSec;
-        seekBar.value = 0;
-        durationTimeEl.textContent = formatTime(durationSec);
-        currentTimeEl.textContent = '0:00';
-
-        setStatus('[rev10] 準備完了！再生を押してください');
-        playBtn.disabled = false;
-        stopBtn.disabled = false;
-        seekBar.disabled = false;
-      } catch (err) {
-        console.error(err);
-        const msg = (err && err.message) ? err.message : String(err || 'デコードエラー');
-        setStatus(`[rev10] エラー: ${msg}`, true);
-      }
-    };
-    reader.readAsArrayBuffer(file);
+    currentUrl = URL.createObjectURL(file);
+    vid.src = currentUrl;
+    vid.load();
+    statusEl.textContent = '[rev11] 動画読み込み中...';
   });
 
-  function setupSoundTouch(startOffsetSec) {
-    if (scriptNode) {
-      scriptNode.disconnect();
-      scriptNode = null;
-    }
-
-    soundTouch = new SoundTouch();
-    soundTouch.pitchSemitones = parseFloat(pitchSlider.value);
-    soundTouch.tempo = parseFloat(tempoSlider.value);
-
-    const bufferSource = new WebAudioBufferSource(audioBuffer);
-    simpleFilter = new SimpleFilter(bufferSource, soundTouch);
-    simpleFilter.sourcePosition = Math.floor(startOffsetSec * audioBuffer.sampleRate);
-
-    const bufferSize = 4096;
-    scriptNode = audioCtx.createScriptProcessor(bufferSize, 2, 2);
-    const samples = new Float32Array(bufferSize * 2);
-
-    scriptNode.onaudioprocess = (e) => {
-      const left = e.outputBuffer.getChannelData(0);
-      const right = e.outputBuffer.getChannelData(1);
-      const framesExtracted = simpleFilter.extract(samples, bufferSize);
-
-      if (framesExtracted === 0) {
-        stopAudio();
-        return;
-      }
-
-      for (let i = 0; i < framesExtracted; i++) {
-        left[i] = samples[i * 2];
-        right[i] = samples[i * 2 + 1];
-      }
-      for (let i = framesExtracted; i < bufferSize; i++) {
-        left[i] = 0;
-        right[i] = 0;
-      }
-
-      currentSec = simpleFilter.sourcePosition / audioBuffer.sampleRate;
-    };
-
-    scriptNode.connect(audioCtx.destination);
-  }
-
-  playBtn.addEventListener('click', async () => {
-    if (!audioBuffer) return;
-    if (audioCtx.state === 'suspended') {
-      await audioCtx.resume();
-    }
-    if (isPlaying) {
-      pauseAudio();
-    } else {
-      startAudio();
-    }
+  vid.addEventListener('loadedmetadata', () => {
+    const dur = isFinite(vid.duration) ? vid.duration.toFixed(1) + '秒' : '不明';
+    metaEl.textContent = `長さ: ${dur} / 解像度: ${vid.videoWidth}x${vid.videoHeight}`;
+    statusEl.textContent = '[rev11] 動画読み込み成功！再生ボタンを押して確認できます';
   });
 
-  function startAudio() {
-    if (currentSec >= durationSec - 0.1) {
-      currentSec = 0;
-    }
-    setupSoundTouch(currentSec);
-    isPlaying = true;
-    playBtn.textContent = '❚❚ 一時停止';
-    setStatus('');
-    updateUI();
-  }
-
-  function pauseAudio() {
-    isPlaying = false;
-    playBtn.textContent = '▶ 再生';
-    if (scriptNode) {
-      scriptNode.disconnect();
-      scriptNode = null;
-    }
-    cancelAnimationFrame(animFrameId);
-  }
-
-  function stopAudio() {
-    pauseAudio();
-    currentSec = 0;
-    seekBar.value = 0;
-    currentTimeEl.textContent = '0:00';
-  }
-
-  stopBtn.addEventListener('click', stopAudio);
-
-  seekBar.addEventListener('input', () => {
-    currentSec = parseFloat(seekBar.value);
-    currentTimeEl.textContent = formatTime(currentSec);
-    if (isPlaying) {
-      setupSoundTouch(currentSec);
-    }
+  vid.addEventListener('error', () => {
+    const errCode = vid.error ? vid.error.code : 'unknown';
+    statusEl.textContent = `[rev11] 動画プレイヤーエラー (code: ${errCode})`;
   });
-
-  function setPitch(val) {
-    val = Math.max(-6, Math.min(6, val));
-    pitchSlider.value = val;
-    const prefix = val > 0 ? '+' : '';
-    pitchVal.textContent = val === 0 ? '0 (原曲)' : `${prefix}${val}`;
-    if (soundTouch) {
-      soundTouch.pitchSemitones = val;
-    }
-  }
-  function changePitch(delta) {
-    setPitch(parseInt(pitchSlider.value, 10) + delta);
-  }
-  pitchSlider.addEventListener('input', (e) => setPitch(parseInt(e.target.value, 10)));
-
-  function setTempo(val) {
-    val = Math.round(Math.max(0.5, Math.min(1.5, val)) * 100) / 100;
-    tempoSlider.value = val;
-    tempoVal.textContent = `${val.toFixed(2)}x`;
-    if (soundTouch) {
-      soundTouch.tempo = val;
-    }
-  }
-  function changeTempo(delta) {
-    setTempo(parseFloat(tempoSlider.value) + delta);
-  }
-  tempoSlider.addEventListener('input', (e) => setTempo(parseFloat(e.target.value)));
-
-  function updateUI() {
-    if (!isPlaying) return;
-    seekBar.value = currentSec;
-    currentTimeEl.textContent = formatTime(currentSec);
-    animFrameId = requestAnimationFrame(updateUI);
-  }
-
-  function formatTime(sec) {
-    if (!isFinite(sec) || sec < 0) return '0:00';
-    const m = Math.floor(sec / 60);
-    const s = Math.floor(sec % 60);
-    return `${m}:${s.toString().padStart(2, '0')}`;
-  }
 </script>
 </body>
 </html>
