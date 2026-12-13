@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Key &amp; Tempo Changer rev2</title>
+  <title>Key &amp; Tempo Changer rev3</title>
   <script src="https://cdn.jsdelivr.net/npm/soundtouchjs@0.1.30/dist/soundtouch.min.js"></script>
   <style>
     :root {
@@ -52,12 +52,12 @@
 </head>
 <body>
 <div class="container">
-  <h1>Key &amp; Tempo Changer <span class="ver-badge">[rev2]</span></h1>
+  <h1>Key &amp; Tempo Changer <span class="ver-badge">[rev3]</span></h1>
 
-  <label class="file-label" for="fileInput">📁 写真ライブラリから動画を選択</label>
-  <input type="file" id="fileInput" accept="video/*">
+  <label class="file-label" for="fileInput">📁 動画 / ファイルを選択</label>
+  <input type="file" id="fileInput" accept="video/*,audio/*">
   <div class="file-name" id="fileName">ファイル未選択</div>
-  <div class="status" id="statusText">[rev2] 待機中</div>
+  <div class="status" id="statusText">[rev3] 待機中</div>
 
   <div class="card">
     <div class="seek-row">
@@ -132,54 +132,62 @@
     statusText.classList.toggle('error', isError);
   }
 
-  fileInput.addEventListener('change', async (e) => {
+  fileInput.addEventListener('change', (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) {
-      setStatus('[rev2] ファイルが取得できませんでした', true);
+      setStatus('[rev3] ファイルが取得できませんでした', true);
       return;
     }
 
     stopAudio();
     const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
     fileNameEl.textContent = `${file.name} (${sizeMB} MB / ${file.type || 'unknown'})`;
-    setStatus('[rev2] 1/2 バッファ読込中...');
+    setStatus('[rev3] 1/2 FileReaderで読込中...');
     playBtn.disabled = true;
     stopBtn.disabled = true;
     seekBar.disabled = true;
 
-    try {
-      if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const reader = new FileReader();
+    reader.onerror = () => {
+      setStatus('[rev3] FileReader読込エラー', true);
+    };
+    reader.onload = async () => {
+      try {
+        const arrayBuffer = reader.result;
+        if (!arrayBuffer) {
+          throw new Error('バッファが空です');
+        }
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        setStatus(`[rev3] 2/2 音声デコード中... (${(arrayBuffer.byteLength / (1024 * 1024)).toFixed(1)} MB)`);
+
+        audioBuffer = await new Promise((resolve, reject) => {
+          audioCtx.decodeAudioData(
+            arrayBuffer,
+            (decoded) => resolve(decoded),
+            (err) => reject(err || new Error('音声デコードに失敗しました'))
+          );
+        });
+
+        durationSec = audioBuffer.duration;
+        currentSec = 0;
+        seekBar.max = durationSec;
+        seekBar.value = 0;
+        durationTimeEl.textContent = formatTime(durationSec);
+        currentTimeEl.textContent = '0:00';
+
+        setStatus('[rev3] 準備完了！再生を押してください');
+        playBtn.disabled = false;
+        stopBtn.disabled = false;
+        seekBar.disabled = false;
+      } catch (err) {
+        console.error(err);
+        const msg = (err && err.message) ? err.message : String(err || '読み込みに失敗しました');
+        setStatus(`[rev3] エラー: ${msg}`, true);
       }
-      const arrayBuffer = await file.arrayBuffer();
-      setStatus(`[rev2] 2/2 音声デコード中... (${(arrayBuffer.byteLength / (1024 * 1024)).toFixed(1)} MB)`);
-
-      audioBuffer = await new Promise((resolve, reject) => {
-        audioCtx.decodeAudioData(
-          arrayBuffer,
-          (decoded) => resolve(decoded),
-          (err) => reject(err || new Error('音声デコードに失敗しました'))
-        );
-      });
-
-      durationSec = audioBuffer.duration;
-      currentSec = 0;
-      seekBar.max = durationSec;
-      seekBar.value = 0;
-      durationTimeEl.textContent = formatTime(durationSec);
-      currentTimeEl.textContent = '0:00';
-
-      setStatus('[rev2] 準備完了！再生を押してください');
-      playBtn.disabled = false;
-      stopBtn.disabled = false;
-      seekBar.disabled = false;
-    } catch (err) {
-      console.error(err);
-      const msg = (err && err.message) ? err.message : String(err || '読み込みに失敗しました');
-      setStatus(`[rev2] エラー: ${msg}`, true);
-    } finally {
-      fileInput.value = '';
-    }
+    };
+    reader.readAsArrayBuffer(file);
   });
 
   function setupSoundTouch(startOffsetSec) {
