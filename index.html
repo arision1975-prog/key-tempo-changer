@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Key &amp; Tempo Changer rev8</title>
+  <title>Key &amp; Tempo Changer rev9</title>
   <script src="https://cdn.jsdelivr.net/npm/soundtouchjs@0.1.30/dist/soundtouch.min.js"></script>
   <style>
     :root {
@@ -55,14 +55,14 @@
 </head>
 <body>
 <div class="container">
-  <h1>Key &amp; Tempo Changer <span class="ver-badge">[rev8]</span></h1>
+  <h1>Key &amp; Tempo Changer <span class="ver-badge">[rev9]</span></h1>
 
   <div class="file-box">
     <span>📁 写真ライブラリ / カメラから選択</span>
     <input type="file" id="fileInput" accept="video/*">
   </div>
   <div class="file-name" id="fileName">ファイル未選択</div>
-  <div class="status" id="statusText">[rev8] 待機中</div>
+  <div class="status" id="statusText">[rev9] 待機中</div>
 
   <div class="card">
     <div class="seek-row">
@@ -132,29 +132,59 @@
   const tempoSlider = document.getElementById('tempoSlider');
   const tempoVal = document.getElementById('tempoVal');
 
+  function writeLog(msg) {
+    try {
+      localStorage.setItem('ktc_rev9_log', msg);
+    } catch (_) {}
+  }
+
   function setStatus(msg, isError = false) {
     statusText.textContent = msg;
     statusText.classList.toggle('error', isError);
+    writeLog(msg);
   }
 
+  // 前回のログやピッカー離脱後の再読み込みを復元表示
+  try {
+    const selecting = localStorage.getItem('ktc_rev9_selecting');
+    const prevLog = localStorage.getItem('ktc_rev9_log');
+    if (selecting === '1') {
+      localStorage.removeItem('ktc_rev9_selecting');
+      setStatus('[rev9] 再読み込み検知（ピッカー戻り時にリセットされました）', true);
+    } else if (prevLog && prevLog !== '[rev9] 待機中') {
+      statusText.textContent = `前回: ${prevLog}`;
+    }
+  } catch (_) {}
+
+  fileInput.addEventListener('click', () => {
+    try {
+      localStorage.setItem('ktc_rev9_selecting', '1');
+    } catch (_) {}
+    setStatus('[rev9] ピッカー起動中...');
+  });
+
   fileInput.addEventListener('change', (e) => {
+    try {
+      localStorage.removeItem('ktc_rev9_selecting');
+    } catch (_) {}
+
     const file = e.target.files && e.target.files[0];
     if (!file) {
-      setStatus('[rev8] change発火: ファイルなし', true);
+      setStatus('[rev9] change発火: fileなし', true);
       return;
     }
 
     stopAudio();
     const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
     fileNameEl.textContent = `${file.name} (${sizeMB} MB / ${file.type || 'unknown'})`;
-    setStatus('[rev8] 1/3 読込開始...');
+    setStatus('[rev9] 1/3 読込開始...');
     playBtn.disabled = true;
     stopBtn.disabled = true;
     seekBar.disabled = true;
 
     const reader = new FileReader();
     reader.onerror = () => {
-      setStatus('[rev8] FileReader読込エラー', true);
+      setStatus('[rev9] FileReader読込エラー', true);
     };
     reader.onload = async () => {
       try {
@@ -162,11 +192,11 @@
         if (!arrayBuffer) {
           throw new Error('ArrayBufferが空です');
         }
-        setStatus(`[rev8] 2/3 AudioContext準備中 (${(arrayBuffer.byteLength / (1024 * 1024)).toFixed(1)} MB)...`);
+        setStatus(`[rev9] 2/3 AudioContext準備中 (${(arrayBuffer.byteLength / (1024 * 1024)).toFixed(1)} MB)...`);
         if (!audioCtx) {
           audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         }
-        setStatus('[rev8] 3/3 音声デコード実行中...');
+        setStatus('[rev9] 3/3 音声デコード実行中...');
 
         audioBuffer = await new Promise((resolve, reject) => {
           audioCtx.decodeAudioData(
@@ -183,14 +213,14 @@
         durationTimeEl.textContent = formatTime(durationSec);
         currentTimeEl.textContent = '0:00';
 
-        setStatus('[rev8] 準備完了！再生を押してください');
+        setStatus('[rev9] 準備完了！再生を押してください');
         playBtn.disabled = false;
         stopBtn.disabled = false;
         seekBar.disabled = false;
       } catch (err) {
         console.error(err);
         const msg = (err && err.message) ? err.message : String(err || 'デコードエラー');
-        setStatus(`[rev8] エラー: ${msg}`, true);
+        setStatus(`[rev9] エラー: ${msg}`, true);
       }
     };
     reader.readAsArrayBuffer(file);
